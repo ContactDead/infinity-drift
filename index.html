@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+  <meta name="theme-color" content="#071a36">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="دریفت بی‌نهایت — شبیه‌ساز واقع‌گرایانه رانندگی و دریفت با جادهٔ بی‌پایان | Infinity Drift — endless realistic drift simulator PWA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Infinity Drift">
+  <title>دریفت بی‌نهایت | Infinity Drift</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/icons/favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas" aria-label="Infinity Drift 3D view"></canvas>
+
+  <!-- Boot / loading -->
+  <section id="loading-screen" class="fullscreen center">
+    <div class="loader-card">
+      <img src="assets/icons/icon-192.png" alt="" class="loader-logo" width="92" height="92">
+      <h1 class="brand-title">دریفت بی‌نهایت <span>INFINITY DRIFT</span></h1>
+      <p id="loading-text" class="muted">در حال ساخت جادهٔ بی‌پایان…</p>
+      <div class="progress"><div id="loading-bar"></div></div>
+    </div>
+  </section>
+
+  <!-- Main menu -->
+  <section id="menu" class="screen hidden" aria-label="Main menu">
+    <header class="menu-top">
+      <div class="brand">
+        <img src="assets/icons/icon-192.png" alt="" width="44" height="44">
+        <div><strong data-i18n="title">دریفت بی‌نهایت</strong><small>INFINITY DRIFT</small></div>
+      </div>
+      <div class="menu-top-actions">
+        <button class="chip-btn" id="menu-install-btn"><span class="ico">⬇</span><span data-i18n="install">نصب برنامه</span></button>
+        <button class="chip-btn lang-toggle" id="menu-lang-btn" aria-label="Language">فا / EN</button>
+      </div>
+    </header>
+    <div class="menu-hero">
+      <div class="hero-kicker"><span class="dot"></span><span data-i18n="sub">جادهٔ بی‌پایان. دریفت ناب.</span></div>
+      <h1 class="hero-title"><span data-i18n="title">دریفت بی‌نهایت</span><small>INFINITY DRIFT</small></h1>
+      <p class="hero-sub" data-i18n="menuBlurb">یک جاده، پنج خودرو، پنج اقلیم و آسمانی که هرگز تکرار نمی‌شود.</p>
+      <nav class="menu-actions">
+        <button class="btn primary big" id="btn-play"><span class="btn-ico">▶</span><span data-i18n="play">رانندگی آزاد</span></button>
+        <button class="btn accent big" id="btn-drift"><span class="btn-ico">✦</span><span data-i18n="drift">حالت دریفت</span></button>
+        <button class="btn" id="btn-garage"><span class="btn-ico">⚙</span><span data-i18n="garage">گاراژ</span></button>
+        <button class="btn" id="btn-settings"><span class="btn-ico">☰</span><span data-i18n="settings">تنظیمات</span></button>
+        <button class="btn" id="btn-about"><span class="btn-ico">ⓘ</span><span data-i18n="about">درباره</span></button>
+      </nav>
+      <div class="hero-best" id="hero-best"></div>
+    </div>
+    <footer class="menu-bottom">
+      <div class="feature-chips">
+        <span>∞ <b data-i18n="chipRoad">جادهٔ بی‌پایان</b></span>
+        <span>☀ <b data-i18n="chipDay">شبانه‌روز واقعی</b></span>
+        <span>☁ <b data-i18n="chipWeather">آب‌وهوای پویا</b></span>
+        <span>◈ <b data-i18n="chipOffline">کاملاً آفلاین</b></span>
+      </div>
+      <div class="key-hints desktop-only" data-i18n="menuKeys">WASD / کلیدهای جهت‌دار رانندگی • فاصله ترمز دستی • N نیترو • C دوربین</div>
+    </footer>
+  </section>
+
+  <!-- In-game HUD -->
+  <section id="hud" class="hidden" aria-label="Driving HUD">
+    <div class="hud-top">
+      <div class="hud-top-left">
+        <button id="btn-pause" class="round-btn" title="Pause"><span>❚❚</span></button>
+        <div class="hud-chip" id="hud-mode-chip"><span class="chip-dot"></span><span id="hud-mode-text">رانندگی آزاد</span></div>
+        <div class="hud-chip" id="hud-biome-chip"><span id="hud-biome-text">دشت</span><span class="sep">•</span><span id="hud-weather-text">صاف</span><span class="sep">•</span><span id="hud-clock">۰۹:۰۰</span></div>
+      </div>
+      <div class="hud-top-right">
+        <div class="minimap-wrap" id="minimap-wrap">
+          <canvas id="minimap" width="176" height="176"></canvas>
+          <span class="minimap-n">N</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="drift-panel hidden" id="drift-panel">
+      <div class="drift-score-label" data-i18n="score">امتیاز</div>
+      <div class="drift-score" id="drift-score">۰</div>
+      <div class="drift-meta"><span id="drift-combo">×۱٫۰</span><span class="drift-bank" id="drift-bank"></span></div>
+      <div class="drift-best"><span data-i18n="best">بهترین</span>: <b id="drift-best">۰</b></div>
+      <div class="drift-bar"><div id="drift-bar-fill"></div></div>
+    </div>
+
+    <div class="hud-center-top">
+      <div class="hud-big-msg" id="hud-big-msg"></div>
+    </div>
+
+    <!-- Speed cluster -->
+    <div class="speed-cluster">
+      <div class="speed-ring">
+        <svg viewBox="0 0 160 160" class="speed-svg">
+          <circle cx="80" cy="80" r="66" class="ring-bg"/>
+          <circle cx="80" cy="80" r="66" class="ring-fg" id="rpm-ring"/>
+        </svg>
+        <div class="speed-core">
+          <div class="speed-value" id="speed-value">۰</div>
+          <div class="speed-unit" id="speed-unit">km/h</div>
+          <div class="gear-badge" id="gear-badge">N</div>
+        </div>
+      </div>
+      <div class="speed-sub"><span id="gearbox-mode">AUTO</span><span id="surface-tag">ASPHALT</span></div>
+    </div>
+
+    <!-- Touch controls: steering cluster is physically on the left in every language. -->
+    <div class="touch-ui steer-cluster" dir="ltr">
+      <button class="steer-btn" id="touch-left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="steer-btn" id="touch-right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+
+    <div class="touch-ui pedal-cluster" dir="ltr">
+      <button class="aux-btn handbrake" id="touch-handbrake"><span class="aux-ico">▣</span><span data-i18n="handbrake">ترمز دستی</span></button>
+      <button class="pedal brake" id="touch-brake"><span data-i18n="brake">ترمز</span></button>
+      <button class="pedal gas" id="touch-gas"><span data-i18n="gas">گاز</span></button>
+    </div>
+
+    <div class="nitro-wrap touch-ui" dir="ltr">
+      <button class="nitro-btn" id="touch-nitro"><span class="nitro-flame">🔥</span><span data-i18n="nitro">نیترو</span></button>
+      <div class="nitro-bar"><div id="nitro-fill"></div></div>
+    </div>
+
+    <div class="quick-actions" id="quick-actions">
+      <button class="q-btn" id="btn-camera" title="Camera (C)">🎥</button>
+      <button class="q-btn" id="btn-lights" title="Lights (L)">💡</button>
+      <button class="q-btn" id="btn-indicator" title="Indicators (K / J)">⇄</button>
+      <button class="q-btn" id="btn-hazard" title="Hazards (F)">⚠</button>
+      <button class="q-btn" id="btn-horn" title="Horn (H)">📯</button>
+      <button class="q-btn" id="btn-wipers" title="Wipers (M)">🌧</button>
+      <button class="q-btn desktop-only" id="btn-drift-toggle" title="Drift mode">✦</button>
+    </div>
+
+    <div class="desktop-hints desktop-only" id="desktop-hints">
+      <span><kbd>W</kbd><kbd>S</kbd> <span data-i18n="kDrive">گاز / ترمز</span></span>
+      <span><kbd>A</kbd><kbd>D</kbd> <span data-i18n="kSteer">فرمان</span></span>
+      <span><kbd>Space</kbd> <span data-i18n="kHand">ترمز دستی</span></span>
+      <span><kbd>N</kbd> <span data-i18n="kNitro">نیترو</span></span>
+      <span><kbd>Shift</kbd><kbd>Ctrl</kbd> <span data-i18n="kShift">دنده</span></span>
+      <span><kbd>C</kbd> <span data-i18n="kCam">دوربین</span></span>
+      <span><kbd>Esc</kbd> <span data-i18n="kPause">توقف</span></span>
+    </div>
+    <div class="look-hint" id="look-hint" data-i18n="kLook">برای چرخش دید بکشید</div>
+  </section>
+
+  <!-- Photo mode chrome -->
+  <div id="photo-bar" class="hidden">
+    <span class="photo-title" data-i18n="photoMode">حالت عکاسی</span>
+    <span class="photo-hint" data-i18n="dragOrbit">برای چرخش بکشید • برای بزرگ‌نمایی اسکرول کنید</span>
+    <div class="photo-actions">
+      <button class="btn small" id="photo-download"><span data-i18n="takePhoto">دانلود عکس</span></button>
+      <button class="btn small primary" id="photo-exit"><span data-i18n="exitPhoto">خروج از حالت عکاسی</span></button>
+    </div>
+  </div>
+
+  <!-- Pause menu -->
+  <section id="pause" class="modal hidden" role="dialog">
+    <div class="modal-card narrow">
+      <h2 data-i18n="pause">توقف</h2>
+      <p class="muted" id="pause-stats"></p>
+      <div class="stack">
+        <button class="btn primary big" id="pause-resume"><span data-i18n="resume">ادامه</span></button>
+        <button class="btn" id="pause-restart"><span data-i18n="restart">شروع دوباره مسیر</span></button>
+        <button class="btn" id="pause-photo"><span data-i18n="photo">حالت عکاسی</span></button>
+        <button class="btn" id="pause-garage"><span data-i18n="garage">گاراژ</span></button>
+        <button class="btn" id="pause-settings"><span data-i18n="settings">تنظیمات</span></button>
+        <button class="btn ghost" id="pause-menu"><span data-i18n="mainMenu">منوی اصلی</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Garage -->
+  <section id="garage" class="screen garage hidden" role="dialog">
+    <div class="garage-3d">
+      <canvas id="garage-canvas"></canvas>
+      <div class="garage-top">
+        <button class="round-btn" id="garage-close" title="Back">←</button>
+        <div class="garage-title"><h2 data-i18n="garage">گاراژ</h2><span class="muted" id="garage-hint" data-i18n="garageHint">خودرو را بچرخانید…</span></div>
+        <div class="garage-stats" id="garage-stats"></div>
+      </div>
+      <div class="garage-caption" id="garage-caption"></div>
+    </div>
+    <aside class="garage-panel">
+      <div class="v-tabs" id="vehicle-tabs"></div>
+      <div class="gp-scroll">
+        <div class="v-card" id="vehicle-card"></div>
+        <div class="gp-tabs" id="garage-tabs">
+          <button class="gp-tab active" data-gtab="parts" data-i18n="parts">قطعات</button>
+          <button class="gp-tab" data-gtab="paint" data-i18n="paint">رنگ</button>
+          <button class="gp-tab" data-gtab="tuning" data-i18n="tuning">تیونینگ</button>
+        </div>
+        <div id="garage-tab-parts" class="gp-pane"></div>
+        <div id="garage-tab-paint" class="gp-pane hidden"></div>
+        <div id="garage-tab-tuning" class="gp-pane hidden"></div>
+        <div class="gp-footer">
+          <button class="btn small ghost" id="garage-reset"><span data-i18n="resetCar">بازگشت به حالت کارخانه</span></button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="modal hidden" role="dialog">
+    <div class="modal-card wide">
+      <header class="modal-head">
+        <h2 data-i18n="settings">تنظیمات</h2>
+        <button class="round-btn" data-close="settings">✕</button>
+      </header>
+      <div class="settings-tabs" id="settings-tabs">
+        <button class="s-tab active" data-stab="graphics" data-i18n="settingsGraphics">گرافیک</button>
+        <button class="s-tab" data-stab="controls" data-i18n="settingsControls">کنترل‌ها</button>
+        <button class="s-tab" data-stab="audio" data-i18n="settingsAudio">صدا</button>
+        <button class="s-tab" data-stab="general" data-i18n="settingsUnits">یکاها</button>
+      </div>
+      <div class="settings-body">
+        <div class="s-pane" id="stab-graphics"></div>
+        <div class="s-pane hidden" id="stab-controls"></div>
+        <div class="s-pane hidden" id="stab-audio"></div>
+        <div class="s-pane hidden" id="stab-general"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="modal hidden" role="dialog">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 data-i18n="aboutTitle">دربارهٔ دریفت بی‌نهایت</h2>
+        <button class="round-btn" data-close="about">✕</button>
+      </header>
+      <div class="about-body">
+        <img src="assets/icons/icon-192.png" alt="" width="84" height="84">
+        <p data-i18n="aboutText"></p>
+        <h3 data-i18n="credits">عوامل</h3>
+        <p class="muted" data-i18n="creditsText"></p>
+        <div class="about-version">Infinity Drift v1.0.0 • PWA • Three.js</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install guide -->
+  <section id="install" class="modal hidden" role="dialog">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 data-i18n="installTitle">نصب دریفت بی‌نهایت</h2>
+        <button class="round-btn" data-close="install">✕</button>
+      </header>
+      <div class="install-body">
+        <p class="welcome" id="install-welcome" data-i18n="firstText"></p>
+        <div class="install-grid">
+          <div class="install-card">
+            <div class="install-ico">🤖</div>
+            <h3 data-i18n="installAndroid">اندروید و دسکتاپ</h3>
+            <p data-i18n="installAndroidText"></p>
+            <button class="btn primary" id="install-now"><span data-i18n="installNow">همین حالا نصب کن</span></button>
+            <span class="install-status muted" id="install-status"></span>
+          </div>
+          <div class="install-card">
+            <div class="install-ico">🍎</div>
+            <h3 data-i18n="installIos">آیفون و آیپد (سافاری)</h3>
+            <p data-i18n="installIosText"></p>
+            <div class="ios-steps"><span>1. <b data-i18n="iosShare">اشتراک‌گذاری</b> ⬆</span><span>2. <b data-i18n="iosAdd">افزودن به صفحهٔ اصلی</b> ＋</span><span>3. <b data-i18n="iosDone">افزودن</b></span></div>
+          </div>
+        </div>
+        <div class="offline-note"><span class="dot"></span><span data-i18n="offlineCached">بازی ذخیره شد — می‌توانید آفلاین بازی کنید.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast-wrap" aria-live="polite"></div>
+  <div id="fatal" class="fullscreen center hidden"><div class="modal-card narrow"><h2>WebGL</h2><p id="fatal-text">WebGL is not available on this device.</p></div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
